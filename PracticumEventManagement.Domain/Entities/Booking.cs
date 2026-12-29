@@ -9,19 +9,14 @@ public class Booking
     {
     }
 
-    public Booking(Guid eventId)
-    {
-        EventId = eventId;
-    }
-
     public Booking(Guid eventId, Guid userId)
-        : this(eventId)
     {
         if (userId == Guid.Empty)
         {
             throw new ValidationException("User id is required.");
         }
 
+        EventId = eventId;
         UserId = userId;
     }
 

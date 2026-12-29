@@ -46,6 +46,12 @@ public class ExceptionHandlingMiddleware
                 Title = "Event already started",
                 Detail = exception.Message
             },
+            ActiveBookingLimitExceededException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Active booking limit exceeded",
+                Detail = exception.Message
+            },
             NoAvailableSeatsException => new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict,

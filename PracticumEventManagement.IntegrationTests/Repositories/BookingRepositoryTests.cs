@@ -60,6 +60,35 @@ public class BookingRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CountActiveByUserAsync_ShouldFilterByOwnerAndStatusInPostgreSql()
+    {
+        var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
+        await using var context = _fixture.CreateDbContext();
+        var other = new User("other-owner", "test-hash");
+        context.Users.Add(other);
+
+        Booking Create(Guid owner) => new Booking(eventId, owner)
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var confirmed = Create(userId);
+        confirmed.Confirm();
+        var rejected = Create(userId);
+        rejected.Reject();
+        var cancelled = Create(userId);
+        cancelled.Cancel();
+        context.Bookings.AddRange(Create(userId), confirmed, rejected, cancelled, Create(other.Id));
+        await context.SaveChangesAsync();
+
+        var repository = new BookingRepository(context);
+        Assert.Equal(2, await repository.CountActiveByUserAsync(userId));
+        Assert.Equal(1, await repository.CountActiveByUserAsync(other.Id));
+    }
+
+    [Fact]
     public async Task AddAsync_ShouldRejectUnknownOwner()
     {
         var eventId = await CreateEventAsync();

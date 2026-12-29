@@ -11,6 +11,8 @@ namespace PracticumEventManagement.Tests;
 
 public class BookingStartTimeTests
 {
+    private static readonly Guid TestUserId = Guid.NewGuid();
+
     private static readonly DateTimeOffset Now =
         new(2027, 5, 10, 12, 0, 0, TimeSpan.Zero);
 
@@ -28,7 +30,7 @@ public class BookingStartTimeTests
         var bookings = services.GetRequiredService<IBookingService>();
 
         await Assert.ThrowsAsync<EventAlreadyStartedException>(
-            () => bookings.CreateBookingAsync(item.Id));
+            () => bookings.CreateBookingAsync(item.Id, TestUserId));
 
         Assert.Equal(1, item.AvailableSeats);
         var context = services.GetRequiredService<AppDbContext>();
@@ -49,7 +51,7 @@ public class BookingStartTimeTests
         var item = await CreateEventAsync(services, Now.AddSeconds(1));
         var bookings = services.GetRequiredService<IBookingService>();
 
-        var booking = await bookings.CreateBookingAsync(item.Id);
+        var booking = await bookings.CreateBookingAsync(item.Id, TestUserId);
 
         Assert.Equal(Now.UtcDateTime, booking.CreatedAt);
         Assert.Equal(BookingStatus.Pending, booking.Status);
@@ -65,11 +67,11 @@ public class BookingStartTimeTests
         var services = scope.ServiceProvider;
         var item = await CreateEventAsync(services, Now.AddMinutes(1));
         var bookings = services.GetRequiredService<IBookingService>();
-        await bookings.CreateBookingAsync(item.Id);
+        await bookings.CreateBookingAsync(item.Id, TestUserId);
 
         clock.Now = Now.AddMinutes(1);
         await Assert.ThrowsAsync<EventAlreadyStartedException>(
-            () => bookings.CreateBookingAsync(item.Id));
+            () => bookings.CreateBookingAsync(item.Id, TestUserId));
 
         var db = services.GetRequiredService<AppDbContext>();
         Assert.Equal(1, await db.Bookings.CountAsync());

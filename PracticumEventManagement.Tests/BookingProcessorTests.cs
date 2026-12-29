@@ -11,6 +11,8 @@ namespace PracticumEventManagement.Tests;
 
 public class BookingProcessorTests
 {
+    private static readonly Guid TestUserId = Guid.NewGuid();
+
     [Fact]
     public async Task ProcessAsync_ShouldSkipBookingCancelledAfterQueueing()
     {
@@ -230,7 +232,7 @@ public class BookingProcessorTests
             });
 
         var booking = await bookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         return (eventItem.Id, booking.Id);
     }

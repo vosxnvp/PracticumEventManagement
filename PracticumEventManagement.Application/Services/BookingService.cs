@@ -8,6 +8,7 @@ namespace PracticumEventManagement.Application.Services;
 
 public class BookingService : IBookingService
 {
+    private const int MaxActiveBookingsPerUser = 10;
     private static readonly SemaphoreSlim BookingSemaphore = new(1, 1);
 
     private readonly IEventRepository _eventRepository;
@@ -24,8 +25,13 @@ public class BookingService : IBookingService
         _clock = clock;
     }
 
-    public async Task<BookingInfo> CreateBookingAsync(Guid eventId)
+    public async Task<BookingInfo> CreateBookingAsync(Guid eventId, Guid userId)
     {
+        if (userId == Guid.Empty)
+        {
+            throw new ValidationException("User id is required.");
+        }
+
         await BookingSemaphore.WaitAsync();
 
         try
@@ -35,10 +41,16 @@ public class BookingService : IBookingService
                 ?? throw new NotFoundException(
                     $"Event with id {eventId} was not found.");
 
+            var activeCount = await _bookingRepository.CountActiveByUserAsync(userId);
             var now = _clock.GetUtcNow().UtcDateTime;
             if (eventItem.StartAt <= now)
             {
                 throw new EventAlreadyStartedException();
+            }
+
+            if (activeCount >= MaxActiveBookingsPerUser)
+            {
+                throw new ActiveBookingLimitExceededException(MaxActiveBookingsPerUser);
             }
 
             if (!eventItem.TryReserveSeats())
@@ -47,7 +59,7 @@ public class BookingService : IBookingService
                     "No available seats for this event");
             }
 
-            var booking = new Booking(eventId)
+            var booking = new Booking(eventId, userId)
             {
                 Id = Guid.NewGuid(),
                 CreatedAt = now,

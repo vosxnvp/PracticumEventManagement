@@ -31,7 +31,7 @@ public class AppDbContextTests
                 AvailableSeats = 2
             });
 
-            context.Bookings.Add(new Booking(eventId)
+            context.Bookings.Add(new Booking(eventId, Guid.NewGuid())
             {
                 Id = bookingId,
                 CreatedAt = DateTime.UtcNow

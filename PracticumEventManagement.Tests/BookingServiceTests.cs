@@ -12,6 +12,8 @@ namespace PracticumEventManagement.Tests;
 
 public class BookingServiceTests
 {
+    private static readonly Guid TestUserId = Guid.NewGuid();
+
 
     [Fact]
     public async Task CreateBookingAsync_ShouldCreatePendingBooking_WhenEventExists()
@@ -31,7 +33,7 @@ public class BookingServiceTests
         });
 
         // Act
-        var booking = await bookingService.CreateBookingAsync(eventItem.Id);
+        var booking = await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         Assert.NotEqual(Guid.Empty, booking.Id);
@@ -60,10 +62,10 @@ public class BookingServiceTests
 
         // Act
         var firstBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         var secondBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         Assert.NotEqual(firstBooking.Id, secondBooking.Id);
@@ -100,7 +102,7 @@ public class BookingServiceTests
         });
 
         var createdBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Act
         var booking =
@@ -131,7 +133,7 @@ public class BookingServiceTests
         });
 
         var createdBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Act
         await bookingService.ConfirmBookingAsync(createdBooking.Id);
@@ -162,7 +164,7 @@ public class BookingServiceTests
         });
 
         var createdBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Act
         await bookingService.RejectBookingAsync(createdBooking.Id);
@@ -187,7 +189,7 @@ public class BookingServiceTests
         var eventId = Guid.NewGuid();
 
         // Act
-        var action = () => bookingService.CreateBookingAsync(eventId);
+        var action = () => bookingService.CreateBookingAsync(eventId, TestUserId);
 
         // Assert
         await Assert.ThrowsAsync<NotFoundException>(action);
@@ -214,7 +216,7 @@ public class BookingServiceTests
 
         // Act
         var action = () =>
-            bookingService.CreateBookingAsync(eventItem.Id);
+            bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         await Assert.ThrowsAsync<NotFoundException>(action);
@@ -295,10 +297,10 @@ public class BookingServiceTests
         });
 
         var firstBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         var secondBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         await bookingService.ConfirmBookingAsync(firstBooking.Id);
 
@@ -332,7 +334,7 @@ public class BookingServiceTests
         var eventItem = await CreateTestEventAsync(eventService, totalSeats: 3);
 
         // Act
-        await bookingService.CreateBookingAsync(eventItem.Id);
+        await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         Assert.Equal(2, await GetAvailableSeatsAsync(provider, eventItem.Id));
@@ -351,13 +353,13 @@ public class BookingServiceTests
 
         // Act
         var firstBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         var secondBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         var thirdBooking =
-            await bookingService.CreateBookingAsync(eventItem.Id);
+            await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         var bookingIds = new[]
@@ -382,11 +384,11 @@ public class BookingServiceTests
 
         var eventItem = await CreateTestEventAsync(eventService, totalSeats: 1);
 
-        await bookingService.CreateBookingAsync(eventItem.Id);
+        await bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Act
         var action = () =>
-            bookingService.CreateBookingAsync(eventItem.Id);
+            bookingService.CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         var exception =
@@ -417,7 +419,7 @@ public class BookingServiceTests
             totalSeats: 1);
 
         var booking = await bookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         Assert.Equal(
             0,
@@ -457,7 +459,7 @@ public class BookingServiceTests
             totalSeats: 1);
 
         var booking = await bookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Act
         await bookingService.RejectBookingAsync(booking.Id);
@@ -497,7 +499,7 @@ public class BookingServiceTests
                 {
                     using var requestScope = provider.CreateScope();
                     var requestService = requestScope.ServiceProvider.GetRequiredService<IBookingService>();
-                    await requestService.CreateBookingAsync(eventItem.Id);
+                    await requestService.CreateBookingAsync(eventItem.Id, TestUserId);
                     return true;
                 }
                 catch (NoAvailableSeatsException)
@@ -532,7 +534,7 @@ public class BookingServiceTests
             {
                 using var requestScope = provider.CreateScope();
                 var requestService = requestScope.ServiceProvider.GetRequiredService<IBookingService>();
-                return await requestService.CreateBookingAsync(eventItem.Id);
+                return await requestService.CreateBookingAsync(eventItem.Id, TestUserId);
             }))
             .ToArray();
 
@@ -581,7 +583,7 @@ public class BookingServiceTests
             await GetAvailableSeatsAsync(provider, eventItem.Id));
 
         var firstBooking = await bookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         Assert.Equal(
             0,
@@ -601,7 +603,7 @@ public class BookingServiceTests
             .GetRequiredService<IBookingService>();
 
         var secondBooking = await newBookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         // Assert
         Assert.NotEqual(firstBooking.Id, secondBooking.Id);

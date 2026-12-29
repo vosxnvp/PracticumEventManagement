@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using PracticumEventManagement.Application.Dtos;
 using PracticumEventManagement.Application.Services;
 using PracticumEventManagement.Domain.Entities;
@@ -82,14 +83,21 @@ public class EventsController : ControllerBase
     EventResponse.FromEvent(createdEvent));
     }
 
+    [Authorize]
     [HttpPost("{id:guid}/book")]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(BookingInfo), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<BookingInfo>> Book(Guid id)
     {
-        var booking = await _bookingService.CreateBookingAsync(id);
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var userId) || userId == Guid.Empty)
+        {
+            return Unauthorized();
+        }
+
+        var booking = await _bookingService.CreateBookingAsync(id, userId);
         return Accepted($"/bookings/{booking.Id}", booking);
     }
 
