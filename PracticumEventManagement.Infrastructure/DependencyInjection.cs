@@ -35,6 +35,8 @@ public static class DependencyInjection
     public static IServiceCollection AddSecurityServices(this IServiceCollection services)
     {
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         return services;
     }
