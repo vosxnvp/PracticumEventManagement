@@ -31,7 +31,7 @@ public class EventAuthorizationApiTests
         var id = await SeedEventAsync();
         await using var app = await TestApiHost.StartAsync(_fixture);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        var userToken = await RegisterAndLoginAsync(client, "reader");
+        var userToken = await ApiTestAuth.RegisterAndLoginAsync(client, "reader");
 
         // A correctly shaped Admin token signed with an unrelated key must fail authentication.
         var otherIssuer = new JwtTokenService(new JwtSettings
@@ -82,7 +82,7 @@ public class EventAuthorizationApiTests
         await _fixture.ResetDatabaseAsync();
         await using var app = await TestApiHost.StartAsync(_fixture);
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-        var token = await RegisterAndLoginAsync(client, "manager", admin: true);
+        var token = await ApiTestAuth.RegisterAndLoginAsync(client, "manager", admin: true);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var create = await client.PostAsJsonAsync("/events", EventBody("Created"));
@@ -122,7 +122,7 @@ public class EventAuthorizationApiTests
         using var denied = await client.PostAsync(path, null);
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
 
-        var token = await RegisterAndLoginAsync(client, "buyer");
+        var token = await ApiTestAuth.RegisterAndLoginAsync(client, "buyer");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var accepted = await client.PostAsync(path, null);
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
@@ -134,25 +134,6 @@ public class EventAuthorizationApiTests
         Assert.Equal(user.Id, booking.UserId);
         Assert.Equal(id, booking.EventId);
         Assert.Equal(4, (await db.Events.SingleAsync()).AvailableSeats);
-    }
-
-    private static async Task<string> RegisterAndLoginAsync(HttpClient client, string login, bool admin = false)
-    {
-        const string password = "Test-only-123!";
-        var body = new Dictionary<string, string> { ["login"] = login, ["password"] = password };
-        if (admin)
-        {
-            body["role"] = "Admin";
-        }
-
-        using var registration = await client.PostAsJsonAsync("/auth/register", body);
-        Assert.Equal(HttpStatusCode.NoContent, registration.StatusCode);
-        using var response = await client.PostAsJsonAsync("/auth/login", new { login, password });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
-        Assert.NotNull(result);
-        Assert.False(string.IsNullOrWhiteSpace(result.Token));
-        return result.Token;
     }
 
     private static CreateEventRequest EventBody(string title)

@@ -1,14 +1,12 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PracticumEventManagement.Application;
 using PracticumEventManagement.BackgroundServices;
-using PracticumEventManagement.Domain.Enums;
+using PracticumEventManagement.Configuration;
 using PracticumEventManagement.Infrastructure;
 using PracticumEventManagement.Infrastructure.DataAccess;
 using PracticumEventManagement.Infrastructure.Security;
 using PracticumEventManagement.Middleware;
 using PracticumEventManagement.Security;
-using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,33 +25,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddJwtAuthentication(jwtSettings);
 
 // HTTP и JSON
-builder.Services
-    .AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter<BookingStatus>());
-    })
-    .ConfigureApiBehaviorOptions(options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var problemDetails = new ValidationProblemDetails(
-                context.ModelState)
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Validation error"
-            };
-
-            return new BadRequestObjectResult(problemDetails)
-            {
-                ContentTypes =
-                {
-                    "application/problem+json"
-                }
-            };
-        };
-    });
+builder.Services.AddApiControllers();
 
 // Фоновая обработка бронирований
 builder.Services.AddHostedService<BookingProcessingService>();

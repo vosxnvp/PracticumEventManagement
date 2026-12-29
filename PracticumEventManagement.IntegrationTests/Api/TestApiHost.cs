@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using PracticumEventManagement.Application;
+using PracticumEventManagement.Configuration;
 using PracticumEventManagement.Controllers;
 using PracticumEventManagement.Infrastructure;
 using PracticumEventManagement.Infrastructure.Security;
@@ -31,7 +32,7 @@ internal static class TestApiHost
         builder.Services.AddApplicationServices();
         builder.Services.AddInfrastructureServices(builder.Configuration);
         builder.Services.AddJwtAuthentication(settings);
-        builder.Services.AddControllers().AddApplicationPart(typeof(BookingsController).Assembly);
+        builder.Services.AddApiControllers().AddApplicationPart(typeof(BookingsController).Assembly);
 
         var app = builder.Build();
         app.UseMiddleware<ExceptionHandlingMiddleware>();
