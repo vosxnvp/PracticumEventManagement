@@ -18,6 +18,10 @@ public interface IBookingRepository
     Task<IReadOnlyCollection<Guid>> GetPendingIdsAsync(
         CancellationToken cancellationToken = default);
 
+    Task<int> CountActiveByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Booking booking,
         CancellationToken cancellationToken = default);

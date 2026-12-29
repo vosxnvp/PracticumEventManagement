@@ -11,6 +11,34 @@ namespace PracticumEventManagement.Tests;
 
 public class BookingProcessorTests
 {
+    private static readonly Guid TestUserId = Guid.NewGuid();
+
+    [Fact]
+    public async Task ProcessAsync_ShouldSkipBookingCancelledAfterQueueing()
+    {
+        using var provider = TestDbFactory.CreateProvider();
+        var (_, bookingId) = await CreatePendingBookingAsync(provider);
+
+        using (var scope = provider.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IBookingRepository>();
+            var booking = await repository.GetTrackedByIdAsync(bookingId);
+            Assert.NotNull(booking);
+            Assert.True(booking.Cancel());
+            await repository.SaveChangesAsync();
+        }
+
+        using var workerScope = provider.CreateScope();
+        var processor = workerScope.ServiceProvider.GetRequiredService<IBookingProcessor>();
+        var result = await processor.ProcessAsync(bookingId, CancellationToken.None);
+
+        Assert.Null(result);
+        using var checkScope = provider.CreateScope();
+        var service = checkScope.ServiceProvider.GetRequiredService<IBookingService>();
+        var saved = await service.GetBookingByIdAsync(bookingId);
+        Assert.Equal(BookingStatus.Cancelled, saved.Status);
+    }
+
     [Fact]
     public async Task ProcessAsync_ShouldConfirmBooking_WhenEventExists()
     {
@@ -204,7 +232,7 @@ public class BookingProcessorTests
             });
 
         var booking = await bookingService
-            .CreateBookingAsync(eventItem.Id);
+            .CreateBookingAsync(eventItem.Id, TestUserId);
 
         return (eventItem.Id, booking.Id);
     }

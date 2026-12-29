@@ -38,6 +38,7 @@ internal sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             .IsRequired();
 
         builder.Property(e => e.AvailableSeats)
+            .IsConcurrencyToken()
             .HasColumnName("available_seats")
             .IsRequired();
 

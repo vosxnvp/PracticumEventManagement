@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PracticumEventManagement.Application.Interfaces;
 using PracticumEventManagement.Infrastructure.DataAccess;
 using PracticumEventManagement.Infrastructure.DataAccess.Repositories;
+using PracticumEventManagement.Infrastructure.Security;
 
 namespace PracticumEventManagement.Infrastructure;
 
@@ -26,6 +27,17 @@ public static class DependencyInjection
 
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddSecurityServices();
+
+        return services;
+    }
+
+    public static IServiceCollection AddSecurityServices(this IServiceCollection services)
+    {
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         return services;
     }

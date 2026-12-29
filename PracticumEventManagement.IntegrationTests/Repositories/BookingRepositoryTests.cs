@@ -27,6 +27,15 @@ public class BookingRepositoryTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
+    private async Task<Guid> CreateUserAsync()
+    {
+        await using var context = _fixture.CreateDbContext();
+        var user = new User("booking-owner", "test-hash");
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        return user.Id;
+    }
+
     private async Task<Guid> CreateEventAsync()
     {
         await using var context = _fixture.CreateDbContext();
@@ -51,15 +60,92 @@ public class BookingRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CountActiveByUserAsync_ShouldFilterByOwnerAndStatusInPostgreSql()
+    {
+        var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
+        await using var context = _fixture.CreateDbContext();
+        var other = new User("other-owner", "test-hash");
+        context.Users.Add(other);
+
+        Booking Create(Guid owner) => new Booking(eventId, owner)
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var confirmed = Create(userId);
+        confirmed.Confirm();
+        var rejected = Create(userId);
+        rejected.Reject();
+        var cancelled = Create(userId);
+        cancelled.Cancel();
+        context.Bookings.AddRange(Create(userId), confirmed, rejected, cancelled, Create(other.Id));
+        await context.SaveChangesAsync();
+
+        var repository = new BookingRepository(context);
+        Assert.Equal(2, await repository.CountActiveByUserAsync(userId));
+        Assert.Equal(1, await repository.CountActiveByUserAsync(other.Id));
+    }
+
+    [Fact]
+    public async Task AddAsync_ShouldRejectUnknownOwner()
+    {
+        var eventId = await CreateEventAsync();
+        await using var context = _fixture.CreateDbContext();
+        var repository = new BookingRepository(context);
+        await repository.AddAsync(new Booking(eventId, Guid.NewGuid())
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTime.UtcNow
+        });
+
+        var error = await Assert.ThrowsAsync<DbUpdateException>(
+            () => repository.SaveChangesAsync());
+
+        var postgres = Assert.IsType<PostgresException>(error.InnerException);
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+        Assert.Equal("FK_bookings_users_user_id", postgres.ConstraintName);
+    }
+
+    [Fact]
+    public async Task DeleteUser_ShouldNotRemoveOrOrphanBooking()
+    {
+        var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
+        var bookingId = Guid.NewGuid();
+        await using var context = _fixture.CreateDbContext();
+        var owner = await context.Users.SingleAsync(u => u.Id == userId);
+        context.Bookings.Add(new Booking(eventId, userId)
+        {
+            Id = bookingId,
+            CreatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+
+        context.Users.Remove(owner);
+        var error = await Assert.ThrowsAsync<DbUpdateException>(
+            () => context.SaveChangesAsync());
+
+        var postgres = Assert.IsType<PostgresException>(error.InnerException);
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, postgres.SqlState);
+        Assert.Equal("FK_bookings_users_user_id", postgres.ConstraintName);
+
+        await using var check = _fixture.CreateDbContext();
+        var saved = await check.Bookings.SingleAsync(b => b.Id == bookingId);
+        Assert.Equal(userId, saved.UserId);
+    }
+
+    [Fact]
     public async Task AddAsync_ShouldPersistBooking()
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var booking = new Booking(eventId)
+        var booking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -82,6 +168,7 @@ public class BookingRepositoryTests : IAsyncLifetime
 
             Assert.NotNull(savedBooking);
             Assert.Equal(eventId, savedBooking.EventId);
+            Assert.Equal(userId, savedBooking.UserId);
             Assert.Equal(BookingStatus.Pending, savedBooking.Status);
             Assert.Null(savedBooking.ProcessedAt);
         }
@@ -92,11 +179,11 @@ public class BookingRepositoryTests : IAsyncLifetime
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var booking = new Booking(eventId)
+        var booking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -160,18 +247,17 @@ public class BookingRepositoryTests : IAsyncLifetime
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var pendingBooking = new Booking(eventId)
+        var pendingBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow.AddMinutes(-2)
         };
 
-        var confirmedBooking = new Booking(eventId)
+        var confirmedBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow.AddMinutes(-1)
         };
 
@@ -204,20 +290,21 @@ public class BookingRepositoryTests : IAsyncLifetime
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var firstBooking = new Booking(eventId)
+        var firstBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow.AddMinutes(-3)
         };
 
-        var secondBooking = new Booking(eventId)
+        var secondBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow.AddMinutes(-2)
         };
 
-        var rejectedBooking = new Booking(eventId)
+        var rejectedBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow.AddMinutes(-1)
@@ -253,8 +340,9 @@ public class BookingRepositoryTests : IAsyncLifetime
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var booking = new Booking(eventId)
+        var booking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow
@@ -313,7 +401,8 @@ public class BookingRepositoryTests : IAsyncLifetime
         await using var context = _fixture.CreateDbContext();
         var repository = new BookingRepository(context);
 
-        var booking = new Booking(Guid.NewGuid())
+        var userId = await CreateUserAsync();
+        var booking = new Booking(Guid.NewGuid(), userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow
@@ -339,14 +428,15 @@ public class BookingRepositoryTests : IAsyncLifetime
     {
         // Arrange
         var eventId = await CreateEventAsync();
+        var userId = await CreateUserAsync();
 
-        var firstBooking = new Booking(eventId)
+        var firstBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow
         };
 
-        var secondBooking = new Booking(eventId)
+        var secondBooking = new Booking(eventId, userId)
         {
             Id = Guid.NewGuid(),
             CreatedAt = DateTime.UtcNow.AddMinutes(1)

@@ -12,6 +12,8 @@ namespace PracticumEventManagement.Tests;
 
 public class BookingProcessingServiceTests
 {
+    private static readonly Guid TestUserId = Guid.NewGuid();
+
     [Fact]
     public async Task Processing_ShouldConfirmPendingBooking_WhenEventExists()
     {
@@ -34,7 +36,7 @@ public class BookingProcessingServiceTests
             });
 
             eventId = eventItem.Id;
-            var booking = await bookingService.CreateBookingAsync(eventId);
+            var booking = await bookingService.CreateBookingAsync(eventId, TestUserId);
             bookingId = booking.Id;
         }
 

@@ -1,53 +1,37 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PracticumEventManagement.Application;
 using PracticumEventManagement.BackgroundServices;
-using PracticumEventManagement.Domain.Enums;
+using PracticumEventManagement.Configuration;
 using PracticumEventManagement.Infrastructure;
 using PracticumEventManagement.Infrastructure.DataAccess;
+using PracticumEventManagement.Infrastructure.Security;
 using PracticumEventManagement.Middleware;
-using System.Text.Json.Serialization;
+using PracticumEventManagement.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var jwtSettings = builder.Configuration
+    .GetRequiredSection(JwtSettings.SectionName)
+    .Get<JwtSettings>()
+    ?? throw new InvalidOperationException("JWT settings are missing.");
+
+jwtSettings.Validate();
+builder.Services.AddSingleton(jwtSettings);
 
 // Application и Infrastructure
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// HTTP и JSON
-builder.Services
-    .AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter<BookingStatus>());
-    })
-    .ConfigureApiBehaviorOptions(options =>
-    {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var problemDetails = new ValidationProblemDetails(
-                context.ModelState)
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Validation error"
-            };
+builder.Services.AddJwtAuthentication(jwtSettings);
 
-            return new BadRequestObjectResult(problemDetails)
-            {
-                ContentTypes =
-                {
-                    "application/problem+json"
-                }
-            };
-        };
-    });
+// HTTP и JSON
+builder.Services.AddApiControllers();
 
 // Фоновая обработка бронирований
 builder.Services.AddHostedService<BookingProcessingService>();
 
 // OpenAPI
-builder.Services.AddOpenApi();
+builder.Services.AddApiDocumentation();
 
 var app = builder.Build();
 
@@ -77,6 +61,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

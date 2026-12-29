@@ -20,7 +20,19 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .HasColumnName("event_id")
             .IsRequired();
 
+        builder.Property(b => b.UserId)
+            .HasColumnName("user_id")
+            .IsRequired(false);
+
+        builder.HasIndex(b => b.UserId);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(b => b.UserId)
+            .OnDelete(DeleteBehavior.ClientNoAction);
+
         builder.Property(b => b.Status)
+            .IsConcurrencyToken()
             .HasColumnName("status")
             .IsRequired()
             .HasConversion<string>()

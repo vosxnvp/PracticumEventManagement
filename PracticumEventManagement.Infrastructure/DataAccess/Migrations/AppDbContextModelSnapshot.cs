@@ -41,14 +41,21 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                         .HasColumnName("processed_at");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EventId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("bookings", (string)null);
                 });
@@ -60,6 +67,7 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                         .HasColumnName("id");
 
                     b.Property<int>("AvailableSeats")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("available_seats");
 
@@ -91,6 +99,37 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                     b.ToTable("events", (string)null);
                 });
 
+            modelBuilder.Entity("PracticumEventManagement.Domain.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("login");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Login")
+                        .IsUnique()
+                        .HasDatabaseName("ux_users_login");
+
+                    b.ToTable("users", (string)null);
+                });
+
             modelBuilder.Entity("PracticumEventManagement.Domain.Entities.Booking", b =>
                 {
                     b.HasOne("PracticumEventManagement.Domain.Entities.Event", "Event")
@@ -98,6 +137,11 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("PracticumEventManagement.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.ClientNoAction);
 
                     b.Navigation("Event");
                 });

@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PracticumEventManagement.Infrastructure.DataAccess;
 using PracticumEventManagement.Domain.Entities;
 using PracticumEventManagement.Tests.Infrastructure;
-using PracticumEventManagement.Domain.Enums;
 
 namespace PracticumEventManagement.Tests;
 
@@ -32,10 +31,9 @@ public class AppDbContextTests
                 AvailableSeats = 2
             });
 
-            context.Bookings.Add(new Booking(eventId)
+            context.Bookings.Add(new Booking(eventId, Guid.NewGuid())
             {
                 Id = bookingId,
-                Status = BookingStatus.Pending,
                 CreatedAt = DateTime.UtcNow
             });
 

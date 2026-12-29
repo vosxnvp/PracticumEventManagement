@@ -9,12 +9,13 @@ namespace PracticumEventManagement.Tests.Infrastructure;
 
 internal static class TestDbFactory
 {
-    public static ServiceProvider CreateProvider()
+    public static ServiceProvider CreateProvider(TimeProvider? clock = null)
     {
         // All scopes from this provider use one database; other tests use unique names.
         var dbName = Guid.NewGuid().ToString("N");
         var services = new ServiceCollection();
 
+        services.AddSingleton(clock ?? TimeProvider.System);
         services.AddDbContext<AppDbContext>(options =>
         options.UseInMemoryDatabase(dbName));
         services.AddScoped<IEventRepository, EventRepository>();

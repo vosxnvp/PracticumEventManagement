@@ -59,6 +59,16 @@ public class BookingRepository : IBookingRepository
             .ToArrayAsync(cancellationToken);
     }
 
+    public Task<int> CountActiveByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Bookings.CountAsync(
+            b => b.UserId == userId &&
+                 (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed),
+            cancellationToken);
+    }
+
     public async Task AddAsync(
         Booking booking,
         CancellationToken cancellationToken = default)
@@ -76,6 +86,6 @@ public class BookingRepository : IBookingRepository
     public async Task SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        await _context.SaveWithConcurrencyCheckAsync(cancellationToken);
     }
 }

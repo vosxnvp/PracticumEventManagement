@@ -27,11 +27,7 @@ public class EventService : IEventService
         Event eventItem,
         CancellationToken cancellationToken = default)
     {
-        if (eventItem.EndAt <= eventItem.StartAt)
-        {
-            throw new ValidationException(
-                "EndAt must be later than StartAt.");
-        }
+        NormalizeAndValidateDates(eventItem);
 
         if (eventItem.TotalSeats <= 0)
         {
@@ -58,11 +54,7 @@ public class EventService : IEventService
             ?? throw new NotFoundException(
                 $"Event with id {id} was not found.");
 
-        if (eventItem.EndAt <= eventItem.StartAt)
-        {
-            throw new ValidationException(
-                "EndAt must be later than StartAt.");
-        }
+        NormalizeAndValidateDates(eventItem);
 
         existingEvent.Title = eventItem.Title;
         existingEvent.Description = eventItem.Description;
@@ -116,5 +108,17 @@ public class EventService : IEventService
             page,
             pageSize,
             cancellationToken);
+    }
+
+    private static void NormalizeAndValidateDates(Event eventItem)
+    {
+        eventItem.StartAt = EventTime.NormalizeToUtc(eventItem.StartAt);
+        eventItem.EndAt = EventTime.NormalizeToUtc(eventItem.EndAt);
+
+        if (eventItem.EndAt <= eventItem.StartAt)
+        {
+            throw new ValidationException(
+                "EndAt must be later than StartAt.");
+        }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using PracticumEventManagement.Application.Exceptions;
 using PracticumEventManagement.Domain.Exceptions;
 
 namespace PracticumEventManagement.Middleware;
@@ -34,10 +35,34 @@ public class ExceptionHandlingMiddleware
     {
         var problemDetails = exception switch
         {
+            ConcurrentUpdateException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Concurrent update",
+                Detail = exception.Message
+            },
+            ForbiddenException => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden",
+                Detail = exception.Message
+            },
             NotFoundException => new ProblemDetails
             {
                 Status = StatusCodes.Status404NotFound,
                 Title = "Resource not found",
+                Detail = exception.Message
+            },
+            EventAlreadyStartedException => new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Event already started",
+                Detail = exception.Message
+            },
+            ActiveBookingLimitExceededException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Active booking limit exceeded",
                 Detail = exception.Message
             },
             NoAvailableSeatsException => new ProblemDetails
@@ -52,7 +77,6 @@ public class ExceptionHandlingMiddleware
                 Title = "Validation error",
                 Detail = exception.Message
             },
-
             _ => new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,
@@ -67,13 +91,12 @@ public class ExceptionHandlingMiddleware
         }
 
         context.Response.StatusCode =
-     problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+            problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
         await context.Response.WriteAsJsonAsync(
             problemDetails,
             options: null,
             contentType: "application/problem+json",
             cancellationToken: context.RequestAborted);
-
     }
 }
