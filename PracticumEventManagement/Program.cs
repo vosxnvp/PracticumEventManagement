@@ -5,10 +5,19 @@ using PracticumEventManagement.BackgroundServices;
 using PracticumEventManagement.Domain.Enums;
 using PracticumEventManagement.Infrastructure;
 using PracticumEventManagement.Infrastructure.DataAccess;
+using PracticumEventManagement.Infrastructure.Security;
 using PracticumEventManagement.Middleware;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var jwtSettings = builder.Configuration
+    .GetRequiredSection(JwtSettings.SectionName)
+    .Get<JwtSettings>()
+    ?? throw new InvalidOperationException("JWT settings are missing.");
+
+jwtSettings.Validate();
+builder.Services.AddSingleton(jwtSettings);
 
 // Application и Infrastructure
 builder.Services.AddApplicationServices();
