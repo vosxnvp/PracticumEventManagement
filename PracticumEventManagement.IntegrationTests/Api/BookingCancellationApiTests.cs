@@ -1,21 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using PracticumEventManagement.Application;
 using PracticumEventManagement.Application.Interfaces;
-using PracticumEventManagement.Controllers;
 using PracticumEventManagement.Domain.Entities;
 using PracticumEventManagement.Domain.Enums;
-using PracticumEventManagement.Infrastructure;
-using PracticumEventManagement.Infrastructure.DataAccess;
-using PracticumEventManagement.Infrastructure.Security;
 using PracticumEventManagement.IntegrationTests.Fixtures;
-using PracticumEventManagement.Middleware;
-using PracticumEventManagement.Security;
 
 namespace PracticumEventManagement.IntegrationTests.Api;
 
@@ -62,30 +52,7 @@ public class BookingCancellationApiTests
             await db.SaveChangesAsync();
         }
 
-        // Use the real controllers and JWT configuration, without the background worker.
-        var settings = new JwtSettings
-        {
-            Issuer = "test-issuer",
-            Audience = "test-api",
-            LifetimeMinutes = 10,
-            Secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-        };
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration["ConnectionStrings:DefaultConnection"] = _fixture.ConnectionString;
-        builder.Services.AddSingleton(settings);
-        builder.Services.AddApplicationServices();
-        builder.Services.AddInfrastructureServices(builder.Configuration);
-        builder.Services.AddJwtAuthentication(settings);
-        builder.Services.AddControllers().AddApplicationPart(typeof(BookingsController).Assembly);
-
-        await using var app = builder.Build();
-        app.UseMiddleware<ExceptionHandlingMiddleware>();
-        app.UseAuthentication();
-        app.UseAuthorization();
-        app.MapControllers();
-        await app.StartAsync();
-
+        await using var app = await TestApiHost.StartAsync(_fixture);
         var tokens = app.Services.GetRequiredService<IJwtTokenService>();
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
         var url = $"/bookings/{first.Id}";
