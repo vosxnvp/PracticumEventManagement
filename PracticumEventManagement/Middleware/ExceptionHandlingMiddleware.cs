@@ -34,6 +34,12 @@ public class ExceptionHandlingMiddleware
     {
         var problemDetails = exception switch
         {
+            ForbiddenException => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden",
+                Detail = exception.Message
+            },
             NotFoundException => new ProblemDetails
             {
                 Status = StatusCodes.Status404NotFound,

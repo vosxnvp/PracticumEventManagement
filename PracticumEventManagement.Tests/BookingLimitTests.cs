@@ -93,9 +93,7 @@ public sealed class BookingLimitTests : IDisposable
         var first = await _db.Bookings.FirstAsync();
         if (status == BookingStatus.Cancelled)
         {
-            Assert.True(first.Cancel());
-            item.ReleaseSeats();
-            await _db.SaveChangesAsync();
+            await _service.CancelBookingAsync(first.Id, _userId, isAdmin: false);
         }
         else
         {

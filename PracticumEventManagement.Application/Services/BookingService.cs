@@ -79,6 +79,49 @@ public class BookingService : IBookingService
         }
     }
 
+    public async Task CancelBookingAsync(
+        Guid bookingId,
+        Guid userId,
+        bool isAdmin,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ForbiddenException();
+        }
+
+        await BookingSemaphore.WaitAsync(cancellationToken);
+        try
+        {
+            var booking = await GetTrackedBookingAsync(bookingId, cancellationToken);
+
+            if (!isAdmin && booking.UserId != userId)
+            {
+                throw new ForbiddenException();
+            }
+
+            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+            {
+                return;
+            }
+
+            var eventItem = await _eventRepository
+                .GetTrackedByIdAsync(booking.EventId, cancellationToken)
+                ?? throw new NotFoundException(
+                    $"Event with id {booking.EventId} was not found.");
+
+            if (booking.Cancel())
+            {
+                eventItem.ReleaseSeats();
+                await _bookingRepository.SaveChangesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            BookingSemaphore.Release();
+        }
+    }
+
     public async Task<BookingInfo> GetBookingByIdAsync(Guid bookingId)
     {
         var booking = await _bookingRepository
@@ -132,10 +175,12 @@ public class BookingService : IBookingService
     }
 
 
-    private async Task<Booking> GetTrackedBookingAsync(Guid bookingId)
+    private async Task<Booking> GetTrackedBookingAsync(
+        Guid bookingId,
+        CancellationToken cancellationToken = default)
     {
         return await _bookingRepository
-            .GetTrackedByIdAsync(bookingId)
+            .GetTrackedByIdAsync(bookingId, cancellationToken)
             ?? throw new NotFoundException(
                 $"Booking with id {bookingId} was not found.");
     }
