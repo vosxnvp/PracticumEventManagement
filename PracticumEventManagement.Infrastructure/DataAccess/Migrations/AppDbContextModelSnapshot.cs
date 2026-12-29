@@ -91,6 +91,37 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                     b.ToTable("events", (string)null);
                 });
 
+            modelBuilder.Entity("PracticumEventManagement.Domain.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("login");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Login")
+                        .IsUnique()
+                        .HasDatabaseName("ux_users_login");
+
+                    b.ToTable("users", (string)null);
+                });
+
             modelBuilder.Entity("PracticumEventManagement.Domain.Entities.Booking", b =>
                 {
                     b.HasOne("PracticumEventManagement.Domain.Entities.Event", "Event")
