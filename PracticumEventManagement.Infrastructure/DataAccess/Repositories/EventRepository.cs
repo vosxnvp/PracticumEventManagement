@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PracticumEventManagement.Application;
 using PracticumEventManagement.Application.Dtos;
 using PracticumEventManagement.Application.Interfaces;
 using PracticumEventManagement.Domain.Entities;
@@ -52,14 +53,14 @@ public class EventRepository : IEventRepository
 
         if (from.HasValue)
         {
-            var fromUtc = NormalizeToUtc(from.Value);
+            var fromUtc = EventTime.NormalizeToUtc(from.Value);
 
             query = query.Where(e => e.StartAt >= fromUtc);
         }
 
         if (to.HasValue)
         {
-            var toUtc = NormalizeToUtc(to.Value);
+            var toUtc = EventTime.NormalizeToUtc(to.Value);
 
             query = query.Where(e => e.EndAt <= toUtc);
         }
@@ -98,17 +99,5 @@ public class EventRepository : IEventRepository
         CancellationToken cancellationToken = default)
     {
         await _context.SaveWithConcurrencyCheckAsync(cancellationToken);
-    }
-
-    private static DateTime NormalizeToUtc(DateTime value)
-    {
-        return value.Kind switch
-        {
-            DateTimeKind.Utc => value,
-            DateTimeKind.Local => value.ToUniversalTime(),
-            DateTimeKind.Unspecified => DateTime.SpecifyKind(
-                value, DateTimeKind.Utc),
-            _ => throw new ArgumentOutOfRangeException(nameof(value))
-        };
     }
 }

@@ -5,8 +5,10 @@ namespace PracticumEventManagement.Application.Dtos;
 public class CreateEventRequest : IValidatableObject
 {
     [Required]
+    [MaxLength(200)]
     public string? Title { get; set; }
 
+    [MaxLength(2000)]
     public string? Description { get; set; }
 
     [Required]
@@ -23,7 +25,7 @@ public class CreateEventRequest : IValidatableObject
     {
         if (StartAt.HasValue &&
             EndAt.HasValue &&
-            EndAt <= StartAt)
+            EventTime.NormalizeToUtc(EndAt.Value) <= EventTime.NormalizeToUtc(StartAt.Value))
         {
             yield return new ValidationResult(
                 "EndAt must be later than StartAt.",
