@@ -77,7 +77,6 @@ public class ExceptionHandlingMiddleware
                 Title = "Validation error",
                 Detail = exception.Message
             },
-
             _ => new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,
@@ -92,13 +91,12 @@ public class ExceptionHandlingMiddleware
         }
 
         context.Response.StatusCode =
-     problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+            problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
         await context.Response.WriteAsJsonAsync(
             problemDetails,
             options: null,
             contentType: "application/problem+json",
             cancellationToken: context.RequestAborted);
-
     }
 }

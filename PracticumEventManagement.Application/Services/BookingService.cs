@@ -167,7 +167,6 @@ public class BookingService : IBookingService
         await _bookingRepository.SaveChangesAsync();
     }
 
-
     public Task RejectBookingAsync(Guid bookingId)
     {
         return BookingWriteRetry.RunAsync(() => RejectOnceAsync(bookingId));
@@ -195,7 +194,6 @@ public class BookingService : IBookingService
         // Both entities are saved through one scoped DbContext.
         await _bookingRepository.SaveChangesAsync();
     }
-
 
     private async Task<Booking> GetTrackedBookingAsync(
         Guid bookingId,
