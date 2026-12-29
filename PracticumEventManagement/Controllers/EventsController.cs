@@ -21,18 +21,28 @@ public class EventsController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PaginatedResult<EventResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<PaginatedResult<Event>>> GetAll(
-        [FromQuery] string? title,
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
-        CancellationToken cancellationToken = default)
+    public async Task<ActionResult<PaginatedResult<EventResponse>>> GetAll(
+    [FromQuery] string? title,
+    [FromQuery] DateTime? from,
+    [FromQuery] DateTime? to,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 10,
+    CancellationToken cancellationToken = default)
     {
         var result = await _eventService.GetAllAsync(
             title, from, to, page, pageSize, cancellationToken);
 
-        return Ok(result);
+        var response = new PaginatedResult<EventResponse>
+        {
+            TotalCount = result.TotalCount,
+            Items = result.Items
+                .Select(EventResponse.FromEvent)
+                .ToList(),
+            Page = result.Page,
+            Count = result.Count
+        };
+
+        return Ok(response);
     }
 
     [HttpGet("{id:guid}")]
