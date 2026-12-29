@@ -29,7 +29,8 @@ public class Booking
 
     public Guid EventId { get; set; }
 
-    public Guid UserId { get; }
+    // Historical bookings have no known owner.
+    public Guid? UserId { get; private set; }
 
     public BookingStatus Status { get; private set; } = BookingStatus.Pending;
 
