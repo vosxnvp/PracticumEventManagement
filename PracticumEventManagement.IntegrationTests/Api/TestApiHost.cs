@@ -33,12 +33,14 @@ internal static class TestApiHost
         builder.Services.AddInfrastructureServices(builder.Configuration);
         builder.Services.AddJwtAuthentication(settings);
         builder.Services.AddApiControllers().AddApplicationPart(typeof(BookingsController).Assembly);
+        builder.Services.AddApiDocumentation();
 
         var app = builder.Build();
         app.UseMiddleware<ExceptionHandlingMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapOpenApi();
         try
         {
             await app.StartAsync();

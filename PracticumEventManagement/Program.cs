@@ -31,7 +31,7 @@ builder.Services.AddApiControllers();
 builder.Services.AddHostedService<BookingProcessingService>();
 
 // OpenAPI
-builder.Services.AddOpenApi();
+builder.Services.AddApiDocumentation();
 
 var app = builder.Build();
 
