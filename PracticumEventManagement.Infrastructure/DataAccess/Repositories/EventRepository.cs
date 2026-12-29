@@ -97,7 +97,7 @@ public class EventRepository : IEventRepository
     public async Task SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        await _context.SaveWithConcurrencyCheckAsync(cancellationToken);
     }
 
     private static DateTime NormalizeToUtc(DateTime value)

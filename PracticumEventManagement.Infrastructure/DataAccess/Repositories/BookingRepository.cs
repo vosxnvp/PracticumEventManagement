@@ -86,6 +86,6 @@ public class BookingRepository : IBookingRepository
     public async Task SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        await _context.SaveWithConcurrencyCheckAsync(cancellationToken);
     }
 }

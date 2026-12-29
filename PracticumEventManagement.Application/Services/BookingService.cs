@@ -36,47 +36,52 @@ public class BookingService : IBookingService
 
         try
         {
-            var eventItem = await _eventRepository
-                .GetTrackedByIdAsync(eventId)
-                ?? throw new NotFoundException(
-                    $"Event with id {eventId} was not found.");
-
-            var activeCount = await _bookingRepository.CountActiveByUserAsync(userId);
-            var now = _clock.GetUtcNow().UtcDateTime;
-            if (eventItem.StartAt <= now)
-            {
-                throw new EventAlreadyStartedException();
-            }
-
-            if (activeCount >= MaxActiveBookingsPerUser)
-            {
-                throw new ActiveBookingLimitExceededException(MaxActiveBookingsPerUser);
-            }
-
-            if (!eventItem.TryReserveSeats())
-            {
-                throw new NoAvailableSeatsException(
-                    "No available seats for this event");
-            }
-
-            var booking = new Booking(eventId, userId)
-            {
-                Id = Guid.NewGuid(),
-                CreatedAt = now,
-                ProcessedAt = null
-            };
-
-            await _bookingRepository.AddAsync(booking);
-
-            // Save event and booking changes in one transaction.
-            await _bookingRepository.SaveChangesAsync();
-
-            return ToBookingInfo(booking);
+            return await BookingWriteRetry.RunAsync<BookingInfo>(() => CreateOnceAsync(eventId, userId));
         }
         finally
         {
             BookingSemaphore.Release();
         }
+    }
+
+    private async Task<BookingInfo> CreateOnceAsync(Guid eventId, Guid userId)
+    {
+        var eventItem = await _eventRepository
+            .GetTrackedByIdAsync(eventId)
+            ?? throw new NotFoundException(
+                $"Event with id {eventId} was not found.");
+
+        var activeCount = await _bookingRepository.CountActiveByUserAsync(userId);
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (eventItem.StartAt <= now)
+        {
+            throw new EventAlreadyStartedException();
+        }
+
+        if (activeCount >= MaxActiveBookingsPerUser)
+        {
+            throw new ActiveBookingLimitExceededException(MaxActiveBookingsPerUser);
+        }
+
+        if (!eventItem.TryReserveSeats())
+        {
+            throw new NoAvailableSeatsException(
+                "No available seats for this event");
+        }
+
+        var booking = new Booking(eventId, userId)
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = now,
+            ProcessedAt = null
+        };
+
+        await _bookingRepository.AddAsync(booking);
+
+        // Save event and booking changes in one transaction.
+        await _bookingRepository.SaveChangesAsync();
+
+        return ToBookingInfo(booking);
     }
 
     public async Task CancelBookingAsync(
@@ -93,32 +98,39 @@ public class BookingService : IBookingService
         await BookingSemaphore.WaitAsync(cancellationToken);
         try
         {
-            var booking = await GetTrackedBookingAsync(bookingId, cancellationToken);
-
-            if (!isAdmin && booking.UserId != userId)
-            {
-                throw new ForbiddenException();
-            }
-
-            if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
-            {
-                return;
-            }
-
-            var eventItem = await _eventRepository
-                .GetTrackedByIdAsync(booking.EventId, cancellationToken)
-                ?? throw new NotFoundException(
-                    $"Event with id {booking.EventId} was not found.");
-
-            if (booking.Cancel())
-            {
-                eventItem.ReleaseSeats();
-                await _bookingRepository.SaveChangesAsync(cancellationToken);
-            }
+            await BookingWriteRetry.RunAsync(
+                () => CancelOnceAsync(bookingId, userId, isAdmin, cancellationToken));
         }
         finally
         {
             BookingSemaphore.Release();
+        }
+    }
+
+    private async Task CancelOnceAsync(
+        Guid bookingId, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    {
+        var booking = await GetTrackedBookingAsync(bookingId, cancellationToken);
+
+        if (!isAdmin && booking.UserId != userId)
+        {
+            throw new ForbiddenException();
+        }
+
+        if (booking.Status is BookingStatus.Cancelled or BookingStatus.Rejected)
+        {
+            return;
+        }
+
+        var eventItem = await _eventRepository
+            .GetTrackedByIdAsync(booking.EventId, cancellationToken)
+            ?? throw new NotFoundException(
+                $"Event with id {booking.EventId} was not found.");
+
+        if (booking.Cancel())
+        {
+            eventItem.ReleaseSeats();
+            await _bookingRepository.SaveChangesAsync(cancellationToken);
         }
     }
 
@@ -141,7 +153,12 @@ public class BookingService : IBookingService
             .ToArray();
     }
 
-    public async Task ConfirmBookingAsync(Guid bookingId)
+    public Task ConfirmBookingAsync(Guid bookingId)
+    {
+        return BookingWriteRetry.RunAsync(() => ConfirmOnceAsync(bookingId));
+    }
+
+    private async Task ConfirmOnceAsync(Guid bookingId)
     {
         var booking = await GetTrackedBookingAsync(bookingId);
 
@@ -151,7 +168,12 @@ public class BookingService : IBookingService
     }
 
 
-    public async Task RejectBookingAsync(Guid bookingId)
+    public Task RejectBookingAsync(Guid bookingId)
+    {
+        return BookingWriteRetry.RunAsync(() => RejectOnceAsync(bookingId));
+    }
+
+    private async Task RejectOnceAsync(Guid bookingId)
     {
         var booking = await GetTrackedBookingAsync(bookingId);
 

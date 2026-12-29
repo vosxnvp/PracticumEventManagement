@@ -1,4 +1,5 @@
-﻿using PracticumEventManagement.Application.Interfaces;
+﻿using PracticumEventManagement.Application.Exceptions;
+using PracticumEventManagement.Application.Interfaces;
 using PracticumEventManagement.Domain.Enums;
 
 namespace PracticumEventManagement.Application.Services;
@@ -48,13 +49,27 @@ public class BookingProcessor : IBookingProcessor
             booking.Reject();
         }
 
-        await _bookingRepository
-            .SaveChangesAsync(cancellationToken);
-
-        return booking.Status;
+        try
+        {
+            await _bookingRepository.SaveChangesAsync(cancellationToken);
+            return booking.Status;
+        }
+        catch (ConcurrentUpdateException)
+        {
+            // Another writer won. Never run error recovery for a stale confirmation.
+            return null;
+        }
     }
 
-    public async Task RejectAfterErrorAsync(
+    public Task RejectAfterErrorAsync(
+        Guid bookingId,
+        CancellationToken cancellationToken)
+    {
+        return BookingWriteRetry.RunAsync(
+            () => RejectOnceAsync(bookingId, cancellationToken));
+    }
+
+    private async Task RejectOnceAsync(
         Guid bookingId,
         CancellationToken cancellationToken)
     {

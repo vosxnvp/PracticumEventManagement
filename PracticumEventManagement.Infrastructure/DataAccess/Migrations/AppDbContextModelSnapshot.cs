@@ -41,6 +41,7 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                         .HasColumnName("processed_at");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -66,6 +67,7 @@ namespace PracticumEventManagement.Infrastructure.DataAccess.Migrations
                         .HasColumnName("id");
 
                     b.Property<int>("AvailableSeats")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer")
                         .HasColumnName("available_seats");
 

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using PracticumEventManagement.Application.Exceptions;
 using PracticumEventManagement.Domain.Exceptions;
 
 namespace PracticumEventManagement.Middleware;
@@ -34,6 +35,12 @@ public class ExceptionHandlingMiddleware
     {
         var problemDetails = exception switch
         {
+            ConcurrentUpdateException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Concurrent update",
+                Detail = exception.Message
+            },
             ForbiddenException => new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

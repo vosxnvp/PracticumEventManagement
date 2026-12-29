@@ -32,6 +32,7 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.Property(b => b.Status)
+            .IsConcurrencyToken()
             .HasColumnName("status")
             .IsRequired()
             .HasConversion<string>()
