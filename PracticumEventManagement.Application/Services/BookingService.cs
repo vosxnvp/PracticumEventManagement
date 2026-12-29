@@ -12,13 +12,16 @@ public class BookingService : IBookingService
 
     private readonly IEventRepository _eventRepository;
     private readonly IBookingRepository _bookingRepository;
+    private readonly TimeProvider _clock;
 
     public BookingService(
         IEventRepository eventRepository,
-        IBookingRepository bookingRepository)
+        IBookingRepository bookingRepository,
+        TimeProvider clock)
     {
         _eventRepository = eventRepository;
         _bookingRepository = bookingRepository;
+        _clock = clock;
     }
 
     public async Task<BookingInfo> CreateBookingAsync(Guid eventId)
@@ -32,6 +35,12 @@ public class BookingService : IBookingService
                 ?? throw new NotFoundException(
                     $"Event with id {eventId} was not found.");
 
+            var now = _clock.GetUtcNow().UtcDateTime;
+            if (eventItem.StartAt <= now)
+            {
+                throw new EventAlreadyStartedException();
+            }
+
             if (!eventItem.TryReserveSeats())
             {
                 throw new NoAvailableSeatsException(
@@ -41,7 +50,7 @@ public class BookingService : IBookingService
             var booking = new Booking(eventId)
             {
                 Id = Guid.NewGuid(),
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = now,
                 ProcessedAt = null
             };
 

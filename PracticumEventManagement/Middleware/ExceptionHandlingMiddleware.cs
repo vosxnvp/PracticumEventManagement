@@ -40,6 +40,12 @@ public class ExceptionHandlingMiddleware
                 Title = "Resource not found",
                 Detail = exception.Message
             },
+            EventAlreadyStartedException => new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Event already started",
+                Detail = exception.Message
+            },
             NoAvailableSeatsException => new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict,
