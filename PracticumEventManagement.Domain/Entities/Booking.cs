@@ -31,7 +31,7 @@ public class Booking
 
     public Guid UserId { get; }
 
-    public BookingStatus Status { get; set; }
+    public BookingStatus Status { get; private set; } = BookingStatus.Pending;
 
     public DateTime CreatedAt { get; set; }
 
@@ -41,13 +41,35 @@ public class Booking
 
     public void Confirm()
     {
+        if (Status != BookingStatus.Pending)
+        {
+            return;
+        }
+
         Status = BookingStatus.Confirmed;
         ProcessedAt = DateTime.UtcNow;
     }
 
     public void Reject()
     {
+        if (Status != BookingStatus.Pending)
+        {
+            return;
+        }
+
         Status = BookingStatus.Rejected;
         ProcessedAt = DateTime.UtcNow;
+    }
+
+    public bool Cancel()
+    {
+        if (Status is not (BookingStatus.Pending or BookingStatus.Confirmed))
+        {
+            return false;
+        }
+
+        Status = BookingStatus.Cancelled;
+        ProcessedAt = DateTime.UtcNow;
+        return true;
     }
 }

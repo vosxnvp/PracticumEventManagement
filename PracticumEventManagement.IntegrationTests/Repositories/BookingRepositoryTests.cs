@@ -59,7 +59,6 @@ public class BookingRepositoryTests : IAsyncLifetime
         var booking = new Booking(eventId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -96,7 +95,6 @@ public class BookingRepositoryTests : IAsyncLifetime
         var booking = new Booking(eventId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -164,14 +162,12 @@ public class BookingRepositoryTests : IAsyncLifetime
         var pendingBooking = new Booking(eventId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow.AddMinutes(-2)
         };
 
         var confirmedBooking = new Booking(eventId)
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow.AddMinutes(-1)
         };
 

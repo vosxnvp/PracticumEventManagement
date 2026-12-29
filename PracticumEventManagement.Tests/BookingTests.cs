@@ -33,7 +33,6 @@ public class BookingTests
         var booking = new Booking(Guid.NewGuid())
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -52,7 +51,6 @@ public class BookingTests
         var booking = new Booking(Guid.NewGuid())
         {
             Id = Guid.NewGuid(),
-            Status = BookingStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
 

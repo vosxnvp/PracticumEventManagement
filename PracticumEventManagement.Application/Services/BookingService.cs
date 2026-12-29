@@ -41,7 +41,6 @@ public class BookingService : IBookingService
             var booking = new Booking(eventId)
             {
                 Id = Guid.NewGuid(),
-                Status = BookingStatus.Pending,
                 CreatedAt = DateTime.UtcNow,
                 ProcessedAt = null
             };

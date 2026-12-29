@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PracticumEventManagement.Infrastructure.DataAccess;
 using PracticumEventManagement.Domain.Entities;
 using PracticumEventManagement.Tests.Infrastructure;
-using PracticumEventManagement.Domain.Enums;
 
 namespace PracticumEventManagement.Tests;
 
@@ -35,7 +34,6 @@ public class AppDbContextTests
             context.Bookings.Add(new Booking(eventId)
             {
                 Id = bookingId,
-                Status = BookingStatus.Pending,
                 CreatedAt = DateTime.UtcNow
             });
 
